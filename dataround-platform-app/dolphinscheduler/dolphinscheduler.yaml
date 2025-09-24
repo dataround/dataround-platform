@@ -1,0 +1,786 @@
+---
+# Source: dolphinscheduler-helm/templates/rbac.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app: dolphinscheduler
+    chart: dolphinscheduler-helm-3.1.0
+    release: dolphinscheduler
+  name: dolphinscheduler
+---
+# Source: dolphinscheduler-helm/templates/configmap-dolphinscheduler-common.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dolphinscheduler-common
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-common
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+    app: "dolphinscheduler"
+data:
+  DATAX_LAUNCHER: "/opt/soft/datax/bin/datax.py"
+  DATA_BASEDIR_PATH: "/tmp/dolphinscheduler"
+  DOLPHINSCHEDULER_OPTS: ""
+  FLINK_HOME: "/opt/soft/flink"
+  HADOOP_CONF_DIR: "/opt/soft/hadoop/etc/hadoop"
+  HADOOP_HOME: "/opt/soft/hadoop"
+  HIVE_HOME: "/opt/soft/hive"
+  JAVA_HOME: "/opt/java/openjdk"
+  PYTHON_LAUNCHER: "/usr/bin/python/bin/python3"
+  RESOURCE_UPLOAD_PATH: "/dolphinscheduler"
+  SPARK_HOME: "/opt/soft/spark"
+---
+# Source: dolphinscheduler-helm/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dolphinscheduler-configs
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-common
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+    app: "dolphinscheduler"
+data:
+  common.properties: |-
+    alert.rpc.port=50052
+    appId.collect=log
+    conda.path=/opt/anaconda3/etc/profile.d/conda.sh
+    data-quality.jar.dir=
+    data.basedir.path=/tmp/dolphinscheduler
+    datasource.encryption.enable=false
+    datasource.encryption.salt="!@#$%^&*"
+    development.state=false
+    hadoop.security.authentication.startup.state=false
+    java.security.krb5.conf.path=/opt/krb5.conf
+    kerberos.expire.time=2
+    login.user.keytab.path=/opt/hdfs.headless.keytab
+    login.user.keytab.username=hdfs-mycluster@ESZ.COM
+    ml.mlflow.preset_repository=https://github.com/apache/dolphinscheduler-mlflow
+    ml.mlflow.preset_repository_version=main
+    resource.alibaba.cloud.access.key.id=<your-access-key-id>
+    resource.alibaba.cloud.access.key.secret=<your-access-key-secret>
+    resource.alibaba.cloud.oss.bucket.name=dolphinscheduler
+    resource.alibaba.cloud.oss.endpoint=https://oss-cn-hangzhou.aliyuncs.com
+    resource.alibaba.cloud.region=cn-hangzhou
+    resource.aws.access.key.id=minioadmin
+    resource.aws.region=ca-central-1
+    resource.aws.s3.bucket.name=dolphinscheduler
+    resource.aws.s3.endpoint=
+    resource.aws.secret.access.key=minioadmin
+    resource.azure.client.id=minioadmin
+    resource.azure.client.secret=minioadmin
+    resource.azure.subId=minioadmin
+    resource.azure.tenant.id=minioadmin
+    resource.hdfs.fs.defaultFS=hdfs://hdfs:8020
+    resource.hdfs.root.user=hdfs
+    resource.manager.httpaddress.port=8088
+    resource.storage.type=HDFS
+    resource.storage.upload.base.path=/dolphinscheduler
+    sudo.enable=true
+    support.hive.oneSession=false
+    task.resource.limit.state=false
+    yarn.application.status.address=http://ds1:%s/ws/v1/cluster/apps/%s
+    yarn.job.history.status.address=http://ds1:19888/ws/v1/history/mapreduce/jobs/%s
+    yarn.resourcemanager.ha.rm.ids=192.168.xx.xx,192.168.xx.xx
+---
+# Source: dolphinscheduler-helm/templates/rbac.yaml
+kind: Role
+apiVersion: rbac.authorization.k8s.io/v1
+metadata:
+  name: dolphinscheduler
+  labels:
+    app: dolphinscheduler
+    chart: "dolphinscheduler-helm-3.1.0"
+    release: "dolphinscheduler"
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["get", "watch", "list"]
+---
+# Source: dolphinscheduler-helm/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dolphinscheduler
+  labels:
+    app: dolphinscheduler
+    chart: "dolphinscheduler-helm-3.1.0"
+    release: "dolphinscheduler"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dolphinscheduler
+subjects:
+  - kind: ServiceAccount
+    name: dolphinscheduler
+    namespace: default
+---
+# Source: dolphinscheduler-helm/templates/svc-dolphinscheduler-alert.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: dolphinscheduler-alert
+  namespace: default
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-alert
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+spec:
+  ports:
+    - port: 50052
+      targetPort: alert-port
+      protocol: TCP
+      name: alert-port
+    - port: 50053
+      targetPort: actuator-port
+      protocol: TCP
+      name: actuator-port
+  selector:
+    app.kubernetes.io/name: dolphinscheduler-alert
+    app.kubernetes.io/component: alert
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+---
+# Source: dolphinscheduler-helm/templates/svc-dolphinscheduler-api.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: dolphinscheduler-api
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-api
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+spec:
+  type: ClusterIP
+  ports:
+    - port: 12345
+      targetPort: api-port
+      protocol: TCP
+      name: api-port
+    - port: 25333
+      targetPort: python-api-port
+      protocol: TCP
+      name: python-api-port
+  selector:
+    app.kubernetes.io/name: dolphinscheduler-api
+    app.kubernetes.io/component: api
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+---
+# Source: dolphinscheduler-helm/templates/svc-dolphinscheduler-master-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: dolphinscheduler-master-headless
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-master-headless
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+spec:
+  clusterIP: "None"
+  ports:
+    - port: 5678
+      targetPort: master-port
+      protocol: TCP
+      name: master-port
+    - port: 5679
+      targetPort: actuator-port
+      protocol: TCP
+      name: actuator-port
+  selector:
+    app.kubernetes.io/name: dolphinscheduler-master
+    app.kubernetes.io/component: master
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+---
+# Source: dolphinscheduler-helm/templates/svc-dolphinscheduler-worker-headless.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: dolphinscheduler-worker-headless
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-worker-headless
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+spec:
+  clusterIP: "None"
+  ports:
+    - port: 1234
+      targetPort: worker-port
+      protocol: TCP
+      name: worker-port
+    - port: 1235
+      targetPort: actuator-port
+      protocol: TCP
+      name: actuator-port
+  selector:
+    app.kubernetes.io/name: dolphinscheduler-worker
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+---
+# Source: dolphinscheduler-helm/templates/deployment-dolphinscheduler-alert.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dolphinscheduler-alert
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-alert
+    app.kubernetes.io/component: alert
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dolphinscheduler-alert
+      app.kubernetes.io/component: alert
+      app.kubernetes.io/instance: dolphinscheduler
+      app.kubernetes.io/managed-by: Helm
+  strategy:
+    type: "RollingUpdate"
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dolphinscheduler-alert
+        app.kubernetes.io/component: alert
+        app.kubernetes.io/instance: dolphinscheduler
+        app.kubernetes.io/managed-by: Helm
+        app: "dolphinscheduler"
+    spec:
+      serviceAccountName: dolphinscheduler
+      containers:
+        - name: dolphinscheduler-alert
+          image: dolphinscheduler-alert-server:3.2.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 50052
+              name: "alert-port"
+            - containerPort: 50053
+              name: "actuator-port"
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            - name: SPRING_JACKSON_TIME_ZONE
+              value: Asia/Shanghai
+            - name: DATABASE
+              value: "dolphinscheduler"
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/dolphinscheduler?characterEncoding=utf8
+            - name: SPRING_DATASOURCE_USERNAME
+              value: admin
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: postgres123
+            - name: SPRING_DATASOURCE_DRIVER-CLASS-NAME
+              value: org.postgresql.Driver
+            - name: REGISTRY_TYPE
+              value: "zookeeper"
+            - name: REGISTRY_ZOOKEEPER_CONNECT_STRING
+              value: zk-cs:2181
+            
+            - name: JAVA_OPTS
+              value: "-Xms512m -Xmx512m -Xmn256m"
+            
+          envFrom:
+            - configMapRef:
+                name: dolphinscheduler-common
+          livenessProbe:
+            exec:
+              command: ["curl", "-s", "http://localhost:50053/actuator/health/liveness"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["curl", "-s", "http://localhost:50053/actuator/health/readiness"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          volumeMounts:
+            - mountPath: "/opt/dolphinscheduler/logs"
+              name: dolphinscheduler-alert
+            - name: config-volume
+              mountPath: /opt/dolphinscheduler/conf/common.properties
+              subPath: common.properties
+      volumes:
+        - name: dolphinscheduler-alert
+          emptyDir: {}
+        - name: config-volume
+          configMap:
+            name: dolphinscheduler-configs
+---
+# Source: dolphinscheduler-helm/templates/deployment-dolphinscheduler-api.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dolphinscheduler-api
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-api
+    app.kubernetes.io/component: api
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dolphinscheduler-api
+      app.kubernetes.io/component: api
+      app.kubernetes.io/instance: dolphinscheduler
+      app.kubernetes.io/managed-by: Helm
+  strategy:
+    type: "RollingUpdate"
+    rollingUpdate:
+      maxSurge: "25%"
+      maxUnavailable: "25%"
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dolphinscheduler-api
+        app.kubernetes.io/component: api
+        app.kubernetes.io/instance: dolphinscheduler
+        app.kubernetes.io/managed-by: Helm
+        app: "dolphinscheduler"
+    spec:
+      serviceAccountName: dolphinscheduler
+      containers:
+        - name: dolphinscheduler-api
+          image: dolphinscheduler-api:3.2.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 12345
+              name: "api-port"
+            - containerPort: 25333
+              name: "python-api-port"
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            - name: SPRING_JACKSON_TIME_ZONE
+              value: Asia/Shanghai
+            - name: DATABASE
+              value: "dolphinscheduler"
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/dolphinscheduler?characterEncoding=utf8
+            - name: SPRING_DATASOURCE_USERNAME
+              value: admin
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: postgres123
+            - name: SPRING_DATASOURCE_DRIVER-CLASS-NAME
+              value: org.postgresql.Driver
+            - name: REGISTRY_TYPE
+              value: "zookeeper"
+            - name: REGISTRY_ZOOKEEPER_CONNECT_STRING
+              value: zk-cs:2181
+            - name: SECURITY_AUTHENTICATION_TYPE
+              value: "PASSWORD"
+            
+            - name: JAVA_OPTS
+              value: "-Xms512m -Xmx512m -Xmn256m"
+            
+          envFrom:
+            - configMapRef:
+                name: dolphinscheduler-common
+          livenessProbe:
+            exec:
+              command: ["curl", "-s", "http://localhost:12345/dolphinscheduler/actuator/health/liveness"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["curl", "-s", "http://localhost:12345/dolphinscheduler/actuator/health/readiness"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          volumeMounts:
+            - mountPath: "/opt/dolphinscheduler/logs"
+              name: dolphinscheduler-api
+            - name: config-volume
+              mountPath: /opt/dolphinscheduler/conf/common.properties
+              subPath: common.properties
+            - name: nfs-pv
+              mountPath: "/opt/dolphinscheduler/libs/ojdbc-11.2.0.3.jar"
+              subPath: dolphinscheduler/ojdbc-11.2.0.3.jar
+            
+            
+            
+            
+      volumes:
+        - name: dolphinscheduler-api
+          emptyDir: {}
+        - name: config-volume
+          configMap:
+            name: dolphinscheduler-configs
+        - name: nfs-pv
+          persistentVolumeClaim:
+            claimName: nfs-pvc
+---
+# Source: dolphinscheduler-helm/templates/statefulset-dolphinscheduler-master.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: dolphinscheduler-master
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-master
+    app.kubernetes.io/component: master
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podManagementPolicy: Parallel
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dolphinscheduler-master
+      app.kubernetes.io/component: master
+      app.kubernetes.io/instance: dolphinscheduler
+      app.kubernetes.io/managed-by: Helm
+  serviceName: dolphinscheduler-master-headless
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dolphinscheduler-master
+        app.kubernetes.io/component: master
+        app.kubernetes.io/instance: dolphinscheduler
+        app.kubernetes.io/managed-by: Helm
+        app: "dolphinscheduler"
+    spec:
+      serviceAccountName: dolphinscheduler
+      containers:
+        - name: dolphinscheduler-master
+          image: dolphinscheduler-master:3.2.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5678
+              name: "master-port"
+            - containerPort: 5679
+              name: "actuator-port"
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            - name: SPRING_JACKSON_TIME_ZONE
+              value: Asia/Shanghai
+            - name: DATABASE
+              value: "dolphinscheduler"
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/dolphinscheduler?characterEncoding=utf8
+            - name: SPRING_DATASOURCE_USERNAME
+              value: admin
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: postgres123
+            - name: SPRING_DATASOURCE_DRIVER-CLASS-NAME
+              value: org.postgresql.Driver
+            - name: REGISTRY_TYPE
+              value: "zookeeper"
+            - name: REGISTRY_ZOOKEEPER_CONNECT_STRING
+              value: zk-cs:2181
+            
+            - name: JAVA_OPTS
+              value: "-Xms1g -Xmx1g -Xmn512m"
+            
+            - name: MASTER_DISPATCH_TASK_NUM
+              value: "3"
+            
+            - name: MASTER_EXEC_TASK_NUM
+              value: "20"
+            
+            - name: MASTER_EXEC_THREADS
+              value: "100"
+            
+            - name: MASTER_FAILOVER_INTERVAL
+              value: "10m"
+            
+            - name: MASTER_HEARTBEAT_ERROR_THRESHOLD
+              value: "5"
+            
+            - name: MASTER_HOST_SELECTOR
+              value: "LowerWeight"
+            
+            - name: MASTER_KILL_APPLICATION_WHEN_HANDLE_FAILOVER
+              value: "true"
+            
+            - name: MASTER_MAX_HEARTBEAT_INTERVAL
+              value: "10s"
+            
+            - name: MASTER_SERVER_LOAD_PROTECTION_ENABLED
+              value: "false"
+            
+            - name: MASTER_SERVER_LOAD_PROTECTION_MAX_DISK_USAGE_PERCENTAGE_THRESHOLDS
+              value: "0.7"
+            
+            - name: MASTER_SERVER_LOAD_PROTECTION_MAX_JVM_CPU_USAGE_PERCENTAGE_THRESHOLDS
+              value: "0.7"
+            
+            - name: MASTER_SERVER_LOAD_PROTECTION_MAX_SYSTEM_CPU_USAGE_PERCENTAGE_THRESHOLDS
+              value: "0.7"
+            
+            - name: MASTER_SERVER_LOAD_PROTECTION_MAX_SYSTEM_MEMORY_USAGE_PERCENTAGE_THRESHOLDS
+              value: "0.7"
+            
+            - name: MASTER_STATE_WHEEL_INTERVAL
+              value: "5s"
+            
+            - name: MASTER_TASK_COMMIT_INTERVAL
+              value: "1s"
+            
+            - name: MASTER_TASK_COMMIT_RETRYTIMES
+              value: "5"
+            
+          envFrom:
+            - configMapRef:
+                name: dolphinscheduler-common
+          livenessProbe:
+            exec:
+              command: ["curl", "-s", "http://localhost:5679/actuator/health/liveness"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["curl", "-s", "http://localhost:5679/actuator/health/readiness"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          volumeMounts:
+            - mountPath: "/opt/dolphinscheduler/logs"
+              name: dolphinscheduler-master
+            
+            - name: config-volume
+              mountPath: /opt/dolphinscheduler/conf/common.properties
+              subPath: common.properties
+            
+      volumes:
+        - name: dolphinscheduler-master
+          emptyDir: {}
+        
+        - name: config-volume
+          configMap:
+            name: dolphinscheduler-configs
+---
+# Source: dolphinscheduler-helm/templates/statefulset-dolphinscheduler-worker.yaml
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: dolphinscheduler-worker
+  labels:
+    app.kubernetes.io/name: dolphinscheduler-worker
+    app.kubernetes.io/component: worker
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+spec:
+  podManagementPolicy: Parallel
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: dolphinscheduler-worker
+      app.kubernetes.io/component: worker
+      app.kubernetes.io/instance: dolphinscheduler
+      app.kubernetes.io/managed-by: Helm
+  serviceName: dolphinscheduler-worker-headless
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dolphinscheduler-worker
+        app.kubernetes.io/component: worker
+        app.kubernetes.io/instance: dolphinscheduler
+        app.kubernetes.io/managed-by: Helm
+        app: "dolphinscheduler"
+    spec:
+      serviceAccountName: dolphinscheduler
+      containers:
+        - name: dolphinscheduler-worker
+          image: dolphinscheduler-worker:3.2.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 1234
+              name: "worker-port"
+            - containerPort: 1235
+              name: "actuator-port"
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            - name: SPRING_JACKSON_TIME_ZONE
+              value: Asia/Shanghai
+            - name: DATABASE
+              value: "dolphinscheduler"
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/dolphinscheduler?characterEncoding=utf8
+            - name: SPRING_DATASOURCE_USERNAME
+              value: admin
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: postgres123
+            - name: SPRING_DATASOURCE_DRIVER-CLASS-NAME
+              value: org.postgresql.Driver
+            - name: REGISTRY_TYPE
+              value: "zookeeper"
+            - name: REGISTRY_ZOOKEEPER_CONNECT_STRING
+              value: zk-cs:2181
+            
+            - name: DEFAULT_TENANT_ENABLED
+              value: "false"
+            
+            - name: WORKER_EXEC_THREADS
+              value: "100"
+            
+            - name: WORKER_HOST_WEIGHT
+              value: "100"
+            
+            - name: WORKER_MAX_HEARTBEAT_INTERVAL
+              value: "10s"
+            
+            - name: WORKER_SERVER_LOAD_PROTECTION_ENABLED
+              value: "false"
+            
+            - name: WORKER_SERVER_LOAD_PROTECTION_MAX_DISK_USAGE_PERCENTAGE_THRESHOLDS
+              value: "0.7"
+            
+            - name: WORKER_SERVER_LOAD_PROTECTION_MAX_JVM_CPU_USAGE_PERCENTAGE_THRESHOLDS
+              value: "0.7"
+            
+            - name: WORKER_SERVER_LOAD_PROTECTION_MAX_SYSTEM_CPU_USAGE_PERCENTAGE_THRESHOLDS
+              value: "0.7"
+            
+            - name: WORKER_SERVER_LOAD_PROTECTION_MAX_SYSTEM_MEMORY_USAGE_PERCENTAGE_THRESHOLDS
+              value: "0.7"
+            
+            - name: WORKER_TENANT_CONFIG_AUTO_CREATE_TENANT_ENABLED
+              value: "true"
+            
+            - name: WORKER_TENANT_CONFIG_DISTRIBUTED_TENANT
+              value: "false"
+            
+          envFrom:
+            - configMapRef:
+                name: dolphinscheduler-common
+          livenessProbe:
+            exec:
+              command: ["curl", "-s", "http://localhost:1235/actuator/health/liveness"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          readinessProbe:
+            exec:
+              command: ["curl", "-s", "http://localhost:1235/actuator/health/readiness"]
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            successThreshold: 1
+            failureThreshold: 3
+          volumeMounts:
+            - mountPath: "/tmp/dolphinscheduler"
+              name: dolphinscheduler-worker-data
+            - mountPath: "/opt/dolphinscheduler/logs"
+              name: dolphinscheduler-worker-logs
+            - name: config-volume
+              mountPath: /opt/dolphinscheduler/conf/common.properties
+              subPath: common.properties
+            - name: nfs-pv
+              mountPath: "/opt/dolphinscheduler/libs/ojdbc-11.2.0.3.jar"
+              subPath: dolphinscheduler/ojdbc-11.2.0.3.jar
+            
+            
+            
+      volumes:
+        - name: dolphinscheduler-worker-data
+          emptyDir: {}
+        - name: dolphinscheduler-worker-logs
+          emptyDir: {}
+        - name: config-volume
+          configMap:
+            name: dolphinscheduler-configs
+        - name: nfs-pv
+          persistentVolumeClaim:
+            claimName: nfs-pvc
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dolphinscheduler
+  labels:
+    app.kubernetes.io/name: dolphinscheduler
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: 3.2.0
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: "dev.mydp.io"
+      http:
+        paths:
+          - path: /dolphinscheduler
+            pathType: Prefix
+            backend:
+              service:
+                name: dolphinscheduler-api
+                port:
+                  number: 12345
+---
+#
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dolphinscheduler-db-init-job
+  labels:
+    app.kubernetes.io/instance: dolphinscheduler
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/hook": post-install,post-upgrade,post-rollback
+    "helm.sh/hook-weight": "1"
+spec:
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/instance: dolphinscheduler
+        app.kubernetes.io/managed-by: Helm
+    spec:
+      restartPolicy: Never
+      initContainers:
+      - name: wait-for-database
+        image: busybox:1.30.1
+        imagePullPolicy: IfNotPresent
+        command: ['sh', '-xc', 'for i in $(seq 1 180); do nc -z -w3 postgres 5432 && exit 0 || sleep 5; done; exit 1']
+      containers:
+        - name: dolphinscheduler-db-init-job
+          image: dolphinscheduler-tools:3.2.2
+          imagePullPolicy: IfNotPresent
+          args:
+            - tools/bin/upgrade-schema.sh
+          env:
+            - name: TZ
+              value: Asia/Shanghai
+            - name: SPRING_JACKSON_TIME_ZONE
+              value: Asia/Shanghai
+            - name: DATABASE
+              value: "postgresql"
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:postgresql://postgres:5432/dolphinscheduler?characterEncoding=utf8
+            - name: SPRING_DATASOURCE_USERNAME
+              value: admin
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: postgres123
+            - name: SPRING_DATASOURCE_DRIVER-CLASS-NAME
+              value: org.postgresql.Driver
+            - name: REGISTRY_TYPE
+              value: "zookeeper"
+            - name: REGISTRY_ZOOKEEPER_CONNECT_STRING
+              value: zk-cs:2181
+          envFrom:
+            - configMapRef:
+                name: dolphinscheduler-common

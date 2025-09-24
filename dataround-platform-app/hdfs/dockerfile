@@ -1,0 +1,33 @@
+FROM openjdk:8
+
+ENV HDFS_USER=hdfs \
+    HIVE_USER=hive \
+    SPARK_USER=spark \
+    HUE_USER=hue \
+    SUPER_GROUP=supergroup \
+    HDFS_USER_ID=1010 \
+    HIVE_USER_ID=1011 \
+    SPARK_USER_ID=1012 \
+    HUE_USER_ID=1013 \
+    SUPER_GROUP_ID=1010 \
+    HADOOP_HOME=/opt/hadoop \
+    TZ=Asia/Shanghai
+
+# hadoop-3.3.5 should same dir with dockerfile, RUN cp can not copy file from host to container
+COPY hadoop-3.3.5 /opt/hadoop
+RUN groupadd -g $SUPER_GROUP_ID $SUPER_GROUP \
+    && useradd $HDFS_USER -u $HDFS_USER_ID -g $SUPER_GROUP \
+    && useradd $HIVE_USER -u $HIVE_USER_ID -g $SUPER_GROUP \
+    && useradd $SPARK_USER -u $SPARK_USER_ID -g $SUPER_GROUP \
+    && useradd $HUE_USER -u $HUE_USER_ID -g $SUPER_GROUP \
+    && chown -R "$HDFS_USER:$SUPER_GROUP" /opt/hadoop \
+    && rm -rf /opt/hadoop/share/doc \
+    && ln -s /opt/hadoop/bin/* /usr/bin \
+    && echo "$TZ" > /etc/timezone
+
+# expose hdfs webui port, expose clause is not necessary
+EXPOSE 9870
+
+WORKDIR $HADOOP_HOME
+
+ENTRYPOINT ["hdfs"]

@@ -1,0 +1,4 @@
+{
+  "name": "spark",
+  "desc": "A unified analytics engine for large-scale data processing with support for SQL, streaming, machine learning and graph processing"
+}

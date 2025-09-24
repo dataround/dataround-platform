@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: httpfs
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ozone
+      component: httpfs
+  template:
+    metadata:
+      labels:
+        app: ozone
+        component: httpfs
+    spec:
+      containers:
+      - name: httpfs
+        image: apache/ozone:1.4.0
+        imagePullPolicy: IfNotPresent
+        args:
+        - ozone
+        - httpfs
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 14000
+          initialDelaySeconds: 30
+        envFrom:
+        - configMapRef:
+            name: config
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: httpfs
+  labels:
+    svc: ozone
+spec:
+  ports:
+    - port: 14000
+      name: httpfs
+  type: ClusterIP
+  selector:
+    app: ozone
+    component: httpfs

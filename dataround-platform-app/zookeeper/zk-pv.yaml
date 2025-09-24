@@ -1,0 +1,71 @@
+# local pv define for zk
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: zk-pv-host1 # pv name
+spec:
+  capacity:
+    storage: 10Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: zk-storage
+  local:
+    path: /data/zk/pv_host1 # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - host1.dataround.io #
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: zk-pv-host2 # pv name
+spec:
+  capacity:
+    storage: 10Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: zk-storage
+  local:
+    path: /data/zk/pv_host2 # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - host2.dataround.io #
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: zk-pv-host3 # pv name
+spec:
+  capacity:
+    storage: 10Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: zk-storage
+  local:
+    path: /data/zk/pv_host3 # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - host3.dataround.io #

@@ -1,0 +1,4 @@
+{
+  "name": "dolphinscheduler",
+  "desc": "A distributed and extensible workflow scheduler platform with powerful DAG visual interfaces to solve complex task dependencies in data processing pipelines"
+}

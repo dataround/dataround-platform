@@ -1,0 +1,4 @@
+{
+  "name": "busybox",
+  "desc": "A lightweight Unix utilities package that combines tiny versions of many common UNIX utilities into a single small executable"
+}

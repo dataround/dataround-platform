@@ -1,0 +1,499 @@
+---
+# Source: flink-kubernetes-operator/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: flink-operator
+  namespace: default
+  labels:
+    app.kubernetes.io/name: flink-kubernetes-operator
+    app.kubernetes.io/version: "1.9.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: flink-kubernetes-operator-1.9.0
+---
+# Source: flink-kubernetes-operator/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: flink
+  namespace: default
+  labels:
+    app.kubernetes.io/name: flink-kubernetes-operator
+    app.kubernetes.io/version: "1.9.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: flink-kubernetes-operator-1.9.0
+  annotations:
+    helm.sh/resource-policy: keep
+---
+# Source: flink-kubernetes-operator/templates/flink-operator.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flink-operator-config
+  namespace: default
+  labels:
+    app.kubernetes.io/name: flink-kubernetes-operator
+    app.kubernetes.io/version: "1.9.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: flink-kubernetes-operator-1.9.0
+    app: flink
+data:
+  flink-conf.yaml: |+
+    ################################################################################
+    #  Licensed to the Apache Software Foundation (ASF) under one
+    #  or more contributor license agreements.  See the NOTICE file
+    #  distributed with this work for additional information
+    #  regarding copyright ownership.  The ASF licenses this file
+    #  to you under the Apache License, Version 2.0 (the
+    #  "License"); you may not use this file except in compliance
+    #  with the License.  You may obtain a copy of the License at
+    #
+    #      http://www.apache.org/licenses/LICENSE-2.0
+    #
+    #  Unless required by applicable law or agreed to in writing, software
+    #  distributed under the License is distributed on an "AS IS" BASIS,
+    #  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    #  See the License for the specific language governing permissions and
+    # limitations under the License.
+    ################################################################################
+    
+    # Flink job/cluster related configs
+    taskmanager.numberOfTaskSlots: 1
+    parallelism.default: 1
+    
+    # Flink operator related configs
+    # kubernetes.operator.reconcile.interval: 60 s
+    # kubernetes.operator.reconcile.parallelism: 5
+    # kubernetes.operator.flink.client.cancel.timeout: 1 min
+    # kubernetes.operator.resource.cleanup.timeout: 60 s
+    # kubernetes.operator.observer.rest-ready.delay: 10 s
+    # kubernetes.operator.observer.progress-check.interval: 10 s
+    # kubernetes.operator.observer.savepoint.trigger.grace-period: 10 s
+    # kubernetes.operator.flink.client.timeout: 10 s
+    # kubernetes.operator.deployment.rollback.enabled: false
+    # kubernetes.operator.deployment.readiness.timeout: 5min
+    # kubernetes.operator.user.artifacts.base.dir: /opt/flink/artifacts
+    # kubernetes.operator.job.upgrade.ignore-pending-savepoint: false
+    # kubernetes.operator.watched.namespaces: ns1,ns2
+    # kubernetes.operator.label.selector: flink=enabled
+    # kubernetes.operator.dynamic.namespaces.enabled: false
+    # kubernetes.operator.retry.initial.interval: 5 s
+    # kubernetes.operator.retry.interval.multiplier: 2
+    # kubernetes.operator.retry.max.attempts: 10
+    # kubernetes.operator.exception.stacktrace.enabled: false
+    # kubernetes.operator.exception.stacktrace.max.length: 2048
+    # kubernetes.operator.exception.field.max.length: 2048
+    # kubernetes.operator.exception.throwable.list.max.count: 2
+    # kubernetes.operator.exception.label.mapper: Job has already been submitted:duplicatedJobFound,Server returned HTTP response code:httpResponseCodeFound
+    # kubernetes.operator.leader-election.enabled: false
+    # kubernetes.operator.leader-election.lease-name: flink-operator-lease
+    
+    # kubernetes.operator.metrics.reporter.slf4j.factory.class: org.apache.flink.metrics.slf4j.Slf4jReporterFactory
+    # kubernetes.operator.metrics.reporter.slf4j.interval: 5 MINUTE
+    
+    # Flink Config Overrides
+    kubernetes.operator.metrics.reporter.slf4j.factory.class: org.apache.flink.metrics.slf4j.Slf4jReporterFactory
+    kubernetes.operator.metrics.reporter.slf4j.interval: 5 MINUTE
+    
+    kubernetes.operator.reconcile.interval: 15 s
+    kubernetes.operator.observer.progress-check.interval: 5 s
+    
+    kubernetes.operator.health.probe.enabled: true
+    kubernetes.operator.health.probe.port: 8085
+  log4j-operator.properties: |+
+    ################################################################################
+    #  Licensed to the Apache Software Foundation (ASF) under one
+    #  or more contributor license agreements.  See the NOTICE file
+    #  distributed with this work for additional information
+    #  regarding copyright ownership.  The ASF licenses this file
+    #  to you under the Apache License, Version 2.0 (the
+    #  "License"); you may not use this file except in compliance
+    #  with the License.  You may obtain a copy of the License at
+    #
+    #      http://www.apache.org/licenses/LICENSE-2.0
+    #
+    #  Unless required by applicable law or agreed to in writing, software
+    #  distributed under the License is distributed on an "AS IS" BASIS,
+    #  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    #  See the License for the specific language governing permissions and
+    # limitations under the License.
+    ################################################################################
+    
+    rootLogger.level = INFO
+    rootLogger.appenderRef.console.ref = ConsoleAppender
+    
+    # Log all infos to the console
+    appender.console.name = ConsoleAppender
+    appender.console.type = CONSOLE
+    appender.console.layout.type = PatternLayout
+    appender.console.layout.pattern = %style{%d}{yellow} %style{%-30c{1.}}{cyan} %highlight{[%-5level]%notEmpty{[%X{resource.namespace}/}%notEmpty{%X{resource.name}]} %msg%n%throwable}
+    
+    # Do not log config loading
+    logger.conf.name = org.apache.flink.configuration.GlobalConfiguration
+    logger.conf.level = WARN
+    
+    # Avoid logging fallback key INFO messages
+    logger.conf.name = org.apache.flink.configuration.Configuration
+    logger.conf.level = WARN
+    
+    # Flink Operator Logging Overrides
+    # rootLogger.level = DEBUG
+    # logger.operator.name= org.apache.flink.kubernetes.operator
+    # logger.operator.level = DEBUG
+
+  log4j-console.properties: |+
+    ################################################################################
+    #  Licensed to the Apache Software Foundation (ASF) under one
+    #  or more contributor license agreements.  See the NOTICE file
+    #  distributed with this work for additional information
+    #  regarding copyright ownership.  The ASF licenses this file
+    #  to you under the Apache License, Version 2.0 (the
+    #  "License"); you may not use this file except in compliance
+    #  with the License.  You may obtain a copy of the License at
+    #
+    #      http://www.apache.org/licenses/LICENSE-2.0
+    #
+    #  Unless required by applicable law or agreed to in writing, software
+    #  distributed under the License is distributed on an "AS IS" BASIS,
+    #  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    #  See the License for the specific language governing permissions and
+    # limitations under the License.
+    ################################################################################
+    
+    # This affects logging for both user code and Flink
+    rootLogger.level = INFO
+    rootLogger.appenderRef.console.ref = ConsoleAppender
+    rootLogger.appenderRef.rolling.ref = RollingFileAppender
+    
+    # Uncomment this if you want to _only_ change Flink's logging
+    #logger.flink.name = org.apache.flink
+    #logger.flink.level = INFO
+    
+    # The following lines keep the log level of common libraries/connectors on
+    # log level INFO. The root logger does not override this. You have to manually
+    # change the log levels here.
+    logger.akka.name = akka
+    logger.akka.level = INFO
+    logger.kafka.name= org.apache.kafka
+    logger.kafka.level = INFO
+    logger.hadoop.name = org.apache.hadoop
+    logger.hadoop.level = INFO
+    logger.zookeeper.name = org.apache.zookeeper
+    logger.zookeeper.level = INFO
+    
+    # Log all infos to the console
+    appender.console.name = ConsoleAppender
+    appender.console.type = CONSOLE
+    appender.console.layout.type = PatternLayout
+    appender.console.layout.pattern = %d{yyyy-MM-dd HH:mm:ss,SSS} %-5p %-60c %x - %m%n
+    
+    # Log all infos in the given rolling file
+    appender.rolling.name = RollingFileAppender
+    appender.rolling.type = RollingFile
+    appender.rolling.append = false
+    appender.rolling.fileName = ${sys:log.file}
+    appender.rolling.filePattern = ${sys:log.file}.%i
+    appender.rolling.layout.type = PatternLayout
+    appender.rolling.layout.pattern = %d{yyyy-MM-dd HH:mm:ss,SSS} %-5p %-60c %x - %m%n
+    appender.rolling.policies.type = Policies
+    appender.rolling.policies.size.type = SizeBasedTriggeringPolicy
+    appender.rolling.policies.size.size=100MB
+    appender.rolling.strategy.type = DefaultRolloverStrategy
+    appender.rolling.strategy.max = 10
+    
+    # Suppress the irrelevant (wrong) warnings from the Netty channel handler
+    logger.netty.name = org.apache.flink.shaded.akka.org.jboss.netty.channel.DefaultChannelPipeline
+    logger.netty.level = OFF
+    
+    # Flink Deployment Logging Overrides
+    # rootLogger.level = DEBUG
+---
+# Source: flink-kubernetes-operator/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: flink-operator
+  namespace: default
+  labels:
+    app.kubernetes.io/name: flink-kubernetes-operator
+    app.kubernetes.io/version: "1.9.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: flink-kubernetes-operator-1.9.0
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - services
+      - events
+      - configmaps
+      - secrets
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+      - deletecollection
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+      - deployments/scale
+      - deployments/finalizers
+      - replicasets
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - extensions
+    resources:
+      - deployments
+      - ingresses
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - flink.apache.org
+    resources:
+      - flinkdeployments
+      - flinkdeployments/finalizers
+      - flinksessionjobs
+      - flinksessionjobs/finalizers
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - flink.apache.org
+    resources:
+      - flinkdeployments/status
+      - flinksessionjobs/status
+    verbs:
+      - get
+      - update
+      - patch
+  - apiGroups:
+      - networking.k8s.io
+    resources:
+      - ingresses
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+---
+# Source: flink-kubernetes-operator/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: flink-operator-role-binding
+  namespace: default
+  labels:
+    app.kubernetes.io/name: flink-kubernetes-operator
+    app.kubernetes.io/version: "1.9.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: flink-kubernetes-operator-1.9.0
+roleRef:
+  kind: ClusterRole
+  name: flink-operator
+  apiGroup: rbac.authorization.k8s.io
+subjects:
+  - kind: ServiceAccount
+    name: flink-operator
+    namespace: default
+---
+# Source: flink-kubernetes-operator/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: flink
+  namespace: default
+  labels:
+    app.kubernetes.io/name: flink-kubernetes-operator
+    app.kubernetes.io/version: "1.9.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: flink-kubernetes-operator-1.9.0
+  annotations:
+    "helm.sh/resource-policy": keep
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+      - configmaps
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - apps
+    resources:
+      - deployments
+      - deployments/finalizers
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+---
+# Source: flink-kubernetes-operator/templates/rbac.yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: flink-role-binding
+  namespace: default
+  labels:
+    app.kubernetes.io/name: flink-kubernetes-operator
+    app.kubernetes.io/version: "1.9.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: flink-kubernetes-operator-1.9.0
+  annotations:
+    "helm.sh/resource-policy": keep
+roleRef:
+  kind: Role
+  name: flink
+  apiGroup: rbac.authorization.k8s.io
+subjects:
+  - kind: ServiceAccount
+    name: flink
+    namespace: default
+---
+# Source: flink-kubernetes-operator/templates/flink-operator.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flink-kubernetes-operator
+  namespace: default
+  labels:
+    app.kubernetes.io/name: flink-kubernetes-operator
+    app.kubernetes.io/version: "1.9.0"
+    app.kubernetes.io/managed-by: Helm
+    helm.sh/chart: flink-kubernetes-operator-1.9.0
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: flink-kubernetes-operator
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: flink-kubernetes-operator
+        app: flink
+      annotations:
+        kubectl.kubernetes.io/default-container: flink-kubernetes-operator
+    spec:
+      securityContext:
+        runAsGroup: 9999
+        runAsUser: 9999
+      serviceAccountName: flink-operator
+      containers:
+        - name: flink-kubernetes-operator
+          image: flink-kubernetes-operator:17129ff
+          imagePullPolicy: IfNotPresent
+          command: ["/docker-entrypoint.sh", "operator"]
+          ports:
+            - containerPort: 8085
+              name: health-port
+              protocol: TCP
+          env:
+            - name: OPERATOR_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: HOST_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.hostIP
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: OPERATOR_NAME
+              value: flink-kubernetes-operator
+            - name: FLINK_CONF_DIR
+              value: /opt/flink/conf
+            - name: FLINK_PLUGINS_DIR
+              value: /opt/flink/plugins
+            - name: LOG_CONFIG
+              value: -Dlog4j.configurationFile=/opt/flink/conf/log4j-operator.properties
+            - name: JVM_ARGS
+              value:
+          resources:
+            {}
+          securityContext:
+            {}
+          volumeMounts:
+            - name: flink-operator-config-volume
+              mountPath: /opt/flink/conf
+            - name: flink-artifacts-volume
+              mountPath: /opt/flink/artifacts
+          livenessProbe:
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            httpGet:
+              path: /
+              port: health-port
+          startupProbe:
+            failureThreshold: 30
+            periodSeconds: 10
+            httpGet:
+              path: /
+              port: health-port
+      volumes:
+        - name: flink-operator-config-volume
+          configMap:
+            name: flink-operator-config
+            items:
+              - key: flink-conf.yaml
+                path: flink-conf.yaml
+              - key: log4j-operator.properties
+                path: log4j-operator.properties
+              - key: log4j-console.properties
+                path: log4j-console.properties
+        - name: flink-artifacts-volume
+          emptyDir: {}

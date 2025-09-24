@@ -1,0 +1,4 @@
+{
+  "name": "flink",
+  "desc": "A framework and distributed processing engine for stateful computations over unbounded and bounded data streams with support for event-time processing and exactly-once semantics"
+}

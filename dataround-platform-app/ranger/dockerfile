@@ -1,0 +1,16 @@
+FROM openjdk:8
+
+ENV RANGER_HOME=/opt/ranger TZ=Asia/Shanghai
+
+# ranger-2.6.0-admin should same dir with dockerfile
+COPY ranger-2.6.0-admin /opt/ranger
+RUN ln -s /opt/ranger/bin/* /usr/bin \
+    && echo "$TZ" > /etc/timezone
+
+# expose ranger webui port, expose clause is not necessary
+EXPOSE 6080
+EXPOSE 6182
+
+WORKDIR $RANGER_HOME
+
+ENTRYPOINT ["./bin/start-ranger-admin.sh"]

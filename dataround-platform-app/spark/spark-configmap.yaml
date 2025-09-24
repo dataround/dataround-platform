@@ -1,0 +1,79 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: spark-conf
+  labels:
+    app: spark
+data:
+  spark-defaults.conf: |
+    # spark.master                     k8s://https://vm1.test.com:6443
+    spark.jars.ivy                     /tmp/.ivy
+    spark.dynamicAllocation.enabled    false
+    spark.shuffle.service.enabled      false
+    spark.dynamicAllocation.minExecutors 2
+    spark.executor.instances           1
+    spark.sql.hive.metastore.version   3.1.2
+    spark.sql.hive.metastore.jars      path
+    spark.sql.hive.metastore.jars.path file:///opt/spark/hivelib/*
+    # support iceberg
+    spark.sql.extensions                  org.apache.iceberg.spark.extensions.IcebergSparkSessionExtensions
+    spark.sql.catalog.spark_catalog       org.apache.iceberg.spark.SparkSessionCatalog
+    spark.sql.catalog.spark_catalog.type  hive
+    spark.sql.catalog.spark_catalog.uri   thrift://metastore:9083
+
+  spark-env.sh: |
+    export SPARK_NO_DAEMONIZE= "true" # should not has space before the equal sign
+
+  log4j2.properties: |
+    # Set everything to be logged to the console
+    rootLogger.level = info
+    rootLogger.appenderRef.stdout.ref = console
+    
+    # In the pattern layout configuration below, we specify an explicit `%ex` conversion
+    # pattern for logging Throwables. If this was omitted, then (by default) Log4J would
+    # implicitly add an `%xEx` conversion pattern which logs stacktraces with additional
+    # class packaging information. That extra information can sometimes add a substantial
+    # performance overhead, so we disable it in our default logging config.
+    # For more information, see SPARK-39361.
+    appender.console.type = Console
+    appender.console.name = console
+    appender.console.target = SYSTEM_ERR
+    appender.console.layout.type = PatternLayout
+    appender.console.layout.pattern = %d{yy/MM/dd HH:mm:ss} %p %c{1}: %m%n%ex
+    
+    # Set the default spark-shell/spark-sql log level to WARN. When running the
+    # spark-shell/spark-sql, the log level for these classes is used to overwrite
+    # the root logger's log level, so that the user can have different defaults
+    # for the shell and regular Spark apps.
+    logger.repl.name = org.apache.spark.repl.Main
+    logger.repl.level = warn
+    
+    logger.thriftserver.name = org.apache.spark.sql.hive.thriftserver.SparkSQLCLIDriver
+    logger.thriftserver.level = warn
+    
+    # Settings to quiet third party logs that are too verbose
+    logger.jetty1.name = org.sparkproject.jetty
+    logger.jetty1.level = warn
+    logger.jetty2.name = org.sparkproject.jetty.util.component.AbstractLifeCycle
+    logger.jetty2.level = error
+    logger.replexprTyper.name = org.apache.spark.repl.SparkIMain$exprTyper
+    logger.replexprTyper.level = info
+    logger.replSparkILoopInterpreter.name = org.apache.spark.repl.SparkILoop$SparkILoopInterpreter
+    logger.replSparkILoopInterpreter.level = info
+    logger.parquet1.name = org.apache.parquet
+    logger.parquet1.level = error
+    logger.parquet2.name = parquet
+    logger.parquet2.level = error
+    
+    # SPARK-9183: Settings to avoid annoying messages when looking up nonexistent UDFs in SparkSQL with Hive support
+    logger.RetryingHMSHandler.name = org.apache.hadoop.hive.metastore.RetryingHMSHandler
+    logger.RetryingHMSHandler.level = fatal
+    logger.FunctionRegistry.name = org.apache.hadoop.hive.ql.exec.FunctionRegistry
+    logger.FunctionRegistry.level = error
+    
+    # For deploying Spark ThriftServer
+    # SPARK-34128: Suppress undesirable TTransportException warnings involved in THRIFT-4805
+    appender.console.filter.1.type = RegexFilter
+    appender.console.filter.1.regex = .*Thrift error occurred during processing of message.*
+    appender.console.filter.1.onMatch = deny
+    appender.console.filter.1.onMismatch = neutral

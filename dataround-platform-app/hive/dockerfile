@@ -1,0 +1,40 @@
+FROM openjdk:8-jre
+
+ENV HIVE_VERSION=3.1.2
+ENV HADOOP_VERSION=3.3.5
+ENV TZ=Asia/Shanghai
+
+RUN apt-get update \
+    && apt-get install -y wget \
+    && apt-get install -y postgresql-client \
+    && wget https://downloads.apache.org/hive/hive-$HIVE_VERSION/apache-hive-$HIVE_VERSION-bin.tar.gz \
+    && wget https://downloads.apache.org/hadoop/common/hadoop-$HADOOP_VERSION/hadoop-$HADOOP_VERSION.tar.gz \
+    && wget https://jdbc.postgresql.org/download/postgresql-42.6.0.jar \
+    && tar -xzf apache-hive-$HIVE_VERSION-bin.tar.gz -C /opt \
+    && tar -xzf hadoop-$HADOOP_VERSION.tar.gz -C /opt \
+    && cp postgresql-42.6.0.jar /opt/apache-hive-$HIVE_VERSION-bin/lib \
+    && rm apache-hive-$HIVE_VERSION-bin.tar.gz \
+    && rm hadoop-$HADOOP_VERSION.tar.gz \
+    && rm postgresql-42.6.0.jar \
+    && rm -rf /opt/hadoop-$HADOOP_VERSION/share/doc \
+    && rm -f /opt/apache-hive-$HIVE_VERSION-bin/lib/guava-19.0.jar \
+    && cp /opt/hadoop-$HADOOP_VERSION/share/hadoop/common/lib/guava-27.0-jre.jar /opt/apache-hive-$HIVE_VERSION-bin/lib \
+    && apt-get remove -y wget \
+    && apt-get autoremove -y \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime \
+    && echo '$TZ' > /etc/timezone
+
+
+ENV HADOOP_HOME=/opt/hadoop-$HADOOP_VERSION
+ENV PATH=$PATH:$HADOOP_HOME/bin
+ENV HIVE_HOME=/opt/apache-hive-$HIVE_VERSION-bin
+ENV PATH=$PATH:$HIVE_HOME/bin
+
+COPY ozone-filesystem-hadoop3-1.3.0.jar /opt/hadoop-$HADOOP_VERSION/share/hadoop/hdfs
+# expose hive server + metastore port
+EXPOSE 10000 9083
+
+WORKDIR /opt
+
+CMD ["hive", "--service", "metastore"]

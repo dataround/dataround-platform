@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka
+spec:
+  ports:
+    - port: 9092
+      name: tcp
+      targetPort: 9092
+  selector:
+    app: kafka
+    component: kafka
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kafka-headless
+spec:
+  clusterIP: None  # seatunnel use kafka service, kafka broker dns resolve need kafka-headless service
+  ports:
+    - port: 9092   # kafka broker port
+      name: kafka
+  selector:
+    app: kafka
+    component: kafka

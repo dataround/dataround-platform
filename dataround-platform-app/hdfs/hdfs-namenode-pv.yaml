@@ -1,0 +1,24 @@
+# local pv define for s3g, om, scm, datanode
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: hdfs-namenode-vm1 # pv name
+spec:
+  capacity:
+    storage: 100Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: namenode-storage
+  local:
+    path: /data/hadoop/namenode # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - vm1.test.com #
+

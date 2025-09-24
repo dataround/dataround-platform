@@ -1,0 +1,4 @@
+{
+  "name": "hive",
+  "desc": "A data warehouse software project that provides data summarization, query and analysis capabilities for large datasets stored in Hadoop"
+}

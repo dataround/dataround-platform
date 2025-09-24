@@ -1,0 +1,33 @@
+# hdfs service yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: hdfs
+spec:
+  ports:
+    - port: 8020
+      name: rpc
+    - port: 9870
+      name: webui
+  selector:
+    app: hdfs
+    component: hdfs-namenode
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: hdfs-ingress
+  namespace: default
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: hdfs.mydp.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: hdfs
+                port:
+                  number: 9870

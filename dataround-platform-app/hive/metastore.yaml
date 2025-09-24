@@ -1,0 +1,96 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metastore
+  labels:
+    app: metastore
+  namespace: default
+spec:
+  selector:
+    matchLabels:
+      app: metastore
+  template:
+    metadata:
+      labels:
+        app: metastore
+    spec:
+      initContainers:
+        - name: initpg
+          image: dataround/hive:v3.1.2
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              DB_EXIST=$(PGPASSWORD=postgres123 psql -U admin -h postgres postgresdb -tAc "SELECT 1 FROM pg_database WHERE datname='metastore'")
+              if [ "$DB_EXIST" = "1" ]; then
+                echo "Database metastore already exists."
+              else
+                echo "Database metastore does not exist. Creating..."
+                PGPASSWORD=postgres123 psql -U admin -h postgres postgresdb -c "CREATE DATABASE metastore"
+                /opt/apache-hive-3.1.2-bin/bin/schematool -initSchema -dbType postgres
+              fi
+
+          volumeMounts:
+            - mountPath: /opt/apache-hive-3.1.2-bin/conf
+              name: metastore-conf
+            - mountPath: /opt/hadoop-3.3.5/etc/hadoop
+              name: hadoop-conf
+      containers:
+        - name: metastore
+          image: dataround/hive:v3.1.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 9083
+              name: tcp-metastore
+              protocol: TCP
+          resources:
+            requests:
+              memory: 2048Mi
+          env:
+            - name: METASTORE_PORT # overwrite METASTORE_PORT, avoid k8s env cause NumberFormatException: For input string: "tcp://"
+              value: "9083"
+          volumeMounts:
+            - mountPath: /opt/apache-hive-3.1.2-bin/conf/hive-site.xml
+              name: metastore-conf
+              subPath: hive-site.xml
+            - mountPath: /opt/apache-hive-3.1.2-bin/conf/ranger-hive-security.xml
+              name: metastore-ranger-conf
+              subPath: ranger-hive-security.xml
+            - mountPath: /opt/apache-hive-3.1.2-bin/conf/ranger-hive-audit.xml
+              name: metastore-ranger-conf
+              subPath: ranger-hive-audit.xml
+            - mountPath: /opt/apache-hive-3.1.2-bin/conf/ranger-policymgr-ssl.xml
+              name: metastore-ranger-conf
+              subPath: ranger-policymgr-ssl.xml
+            - mountPath: /opt/hadoop-3.3.5/etc/hadoop
+              name: hadoop-conf
+      volumes:
+        - name: metastore-conf
+          configMap:
+            name: metastore-conf
+        - name: metastore-ranger-conf
+          configMap:
+            name: metastore-ranger-conf
+        - name: hadoop-conf
+          configMap:
+            name: hadoop-config   # core-site.xml + ozone-site.xml
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: metastore
+  labels:
+    app: metastore
+spec:
+  type: NodePort
+  ports:
+    - port: 9083
+      nodePort: 30083
+      name: metastore-thrift
+  selector:
+    app: metastore
+
+
+

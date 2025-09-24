@@ -1,0 +1,187 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: metastore-ranger-conf
+  labels:
+    app: metastore
+data:
+  ranger-hive-security.xml: |
+    <?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+    <configuration xmlns:xi="http://www.w3.org/2001/XInclude">
+      <property>
+        <name>ranger.plugin.hive.service.name</name>
+        <value>hive1</value>
+        <description>
+                Name of the Ranger service containing policies for this YARN instance
+        </description>
+      </property>
+      <property>
+        <name>ranger.plugin.hive.policy.source.impl</name>
+        <value>org.apache.ranger.admin.client.RangerAdminRESTClient</value>
+        <description>
+                Class to retrieve policies from the source
+        </description>
+      </property>
+      <property>
+        <name>ranger.plugin.hive.policy.rest.url</name>
+        <value>http://192.168.10.12:6080</value>
+        <description>
+                URL to Ranger Admin
+        </description>
+      </property>
+      <property>
+        <name>ranger.plugin.hive.policy.rest.ssl.config.file</name>
+        <value>/opt/apache-hive-3.1.2-bin/conf/ranger-policymgr-ssl.xml</value>
+        <description>
+                Path to the file containing SSL details to contact Ranger Admin
+        </description>
+      </property>
+      <property>
+        <name>ranger.plugin.hive.policy.pollIntervalMs</name>
+        <value>30000</value>
+        <description>
+                How often to poll for changes in policies?
+        </description>
+      </property>
+      <property>
+        <name>ranger.plugin.hive.policy.cache.dir</name>
+        <value>/etc/ranger/hive1/policycache</value>
+        <description>
+                Directory where Ranger policies are cached after successful retrieval from the source
+        </description>
+      </property>
+      <property>
+        <name>xasecure.hive.update.xapolicies.on.grant.revoke</name>
+        <value>true</value>
+        <description>Should Hive plugin update Ranger policies for updates to permissions done using GRANT/REVOKE?</description>
+      </property>
+      <property>
+        <name>ranger.plugin.hive.policy.rest.client.connection.timeoutMs</name>
+        <value>120000</value>
+        <description>
+                RangerRestClient Connection Timeout in Milli Seconds
+        </description>
+      </property>
+      <property>
+        <name>ranger.plugin.hive.policy.rest.client.read.timeoutMs</name>
+        <value>30000</value>
+        <description>
+                RangerRestClient read Timeout in Milli Seconds
+        </description>
+      </property>
+      <property>
+        <name>xasecure.hive.uri.permission.coarse.check</name>
+        <value>false</value>
+        <description>
+                Skip recursive permission check for URIs.
+        </description>
+      </property>
+    </configuration>
+  ranger-hive-audit.xml: |
+    <?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+    <configuration xmlns:xi="http://www.w3.org/2001/XInclude">
+    <property>
+    <name>xasecure.audit.is.enabled</name>
+    <value>true</value>
+    </property>
+    
+    <!-- Log4j audit provider configuration -->
+    <property>
+    <name>xasecure.audit.log4j.is.enabled</name>
+    <value>false</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.log4j.is.async</name>
+    <value>false</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.log4j.async.max.queue.size</name>
+    <value>10240</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.log4j.async.max.flush.interval.ms</name>
+    <value>30000</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.destination.elasticsearch</name>
+    <value>false</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.destination.elasticsearch.urls</name>
+    <value>NONE</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.destination.elasticsearch.user</name>
+    <value>NONE</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.destination.elasticsearch.password</name>
+    <value>NONE</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.destination.elasticsearch.index</name>
+    <value>NONE</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.destination.elasticsearch.port</name>
+    <value>NONE</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.destination.elasticsearch.protocol</name>
+    <value>NONE</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.destination.log4j</name>
+    <value>true</value>
+    </property>
+    
+    <property>
+    <name>xasecure.audit.destination.log4j.logger</name>
+    <value>xaaudit</value>
+    </property>
+    
+    </configuration>
+  ranger-policymgr-ssl.xml: |
+    <?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+    <configuration xmlns:xi="http://www.w3.org/2001/XInclude">
+    <!--  The following properties are used for 2-way SSL client server validation -->
+    <property>
+    <name>xasecure.policymgr.clientssl.keystore</name>
+    <value>/etc/hive/conf/ranger-plugin-keystore.jks</value>
+    <description>
+    Java Keystore files
+    </description>
+    </property>
+    <property>
+    <name>xasecure.policymgr.clientssl.truststore</name>
+    <value>/etc/hive/conf/ranger-plugin-truststore.jks</value>
+    <description>
+    java truststore file
+    </description>
+    </property>
+    <property>
+    <name>xasecure.policymgr.clientssl.keystore.credential.file</name>
+    <value>jceks://file/etc/ranger/hive1/cred.jceks</value>
+    <description>
+    java  keystore credential file
+    </description>
+    </property>
+    <property>
+    <name>xasecure.policymgr.clientssl.truststore.credential.file</name>
+    <value>jceks://file/etc/ranger/hive1/cred.jceks</value>
+    <description>
+    java  truststore credential file
+    </description>
+    </property>
+    </configuration>

@@ -1,0 +1,45 @@
+server:
+  port: 5670
+  servlet:
+    context-path: /dataplatform
+
+spring:
+  application:
+    name: dataround-platform
+  config:
+    import:
+      - classpath:prometheus-query.yaml
+  #resources:
+  #  static-locations: classpath:/static/
+
+  datasource:
+    driver-class-name: org.postgresql.Driver
+    url: "jdbc:postgresql://localhost:5432/dataround-platform?currentSchema=public"
+    username: postgres
+    password: "dataround.io"
+  sql:
+    init:
+      data-locations: classpath:postgresql-schema.sql
+      # mode: always - execute script on every startup
+      mode: always
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+
+dataround:
+  # remove PathUtil.java
+  app.dir: /github/dataround-platform/dataround-platform-app
+  yaml.tmpPath: "/tmp/%s"
+  login:
+    interceptor:
+      escape: "/**/login, /**/logout, /**/captcha, /error, /static/**, /**/*.css, /**/*.js, /**/*.html, /**/*.png, /**/*.jpg, /**/*.gif, /**/*.svg, /**/*.woff, /**/*.woff2, /**/*.ttf, /**/*.ico"
+  jsch:
+    sessionTimeout: 3000
+
+  prometheus:
+    url: http://192.168.10.68:30090/api/v1/query_range  #prd https
+
+# Logger Config
+logging:
+  level:
+    io.dataround: debug

@@ -1,0 +1,4 @@
+{
+  "name": "longhorn",
+  "desc": "A cloud-native distributed storage system for Kubernetes that provides persistent block storage with high availability and disaster recovery capabilities"
+}

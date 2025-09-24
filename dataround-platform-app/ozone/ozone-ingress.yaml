@@ -1,0 +1,59 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ozone-om-ingress
+  namespace: default
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: ozone-om.mydp.io
+      http:
+        paths:
+          - path: / #how to set ozone scm url context
+            pathType: Prefix
+            backend:
+              service:
+                name: om-web
+                port:
+                  number: 9874
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ozone-scm-ingress
+  namespace: default
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: ozone-scm.mydp.io
+      http:
+        paths:
+          - path: / #how to set ozone scm url context
+            pathType: Prefix
+            backend:
+              service:
+                name: scm
+                port:
+                  number: 9876
+
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ozone-s3g-ingress
+  namespace: default
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: ozone-s3g.mydp.io
+      http:
+        paths:
+          - path: / #how to set ozone scm url context
+            pathType: Prefix
+            backend:
+              service:
+                name: s3g
+                port:
+                  number: 9878

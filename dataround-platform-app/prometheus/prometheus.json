@@ -1,0 +1,4 @@
+{
+  "name": "prometheus",
+  "desc": "An open-source systems monitoring and alerting toolkit that collects and stores metrics as time series data"
+}

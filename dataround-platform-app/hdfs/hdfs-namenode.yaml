@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: hdfs-namenode
+  labels:
+    app: hdfs
+spec:
+  selector:
+    matchLabels:
+      app: hdfs
+      component: hdfs-namenode
+  replicas: 1
+  #podManagementPolicy: Parallel
+  template:
+    metadata:
+      labels:
+        app: hdfs
+        component: hdfs-namenode
+    spec:
+      tolerations: # This is to allow the datanode to be scheduled on the control plane node
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: component
+                    operator: In
+                    values:
+                      - hdfs-namenode
+              topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsUser: 1010
+        fsGroup: 1010
+      # Use hostNetwork so datanodes connect to namenode without going through an overlay network
+      # like weave. Otherwise, namenode fails to see physical IP address of datanodes.
+      # Disabling this will break data locality as namenode will see pod virtual IPs and fails to
+      # equate them with cluster node physical IPs associated with data nodes.
+      # We currently disable this only for CI on minikube.
+      #hostNetwork: true
+      containers:
+        - name: hdfs-namenode
+          image: dataround/hadoop:3.3.5
+          imagePullPolicy: IfNotPresent
+          command: ['sh', '-c', 'hdfs namenode -Dfs.defaultFS=hdfs://`hostname`:8020']
+          args:
+            - namenode
+          volumeMounts:
+            - name: data
+              mountPath: /hadoop/hdfs
+            - name: core-site
+              mountPath: /opt/hadoop/etc/hadoop/core-site.xml
+              subPath: core-site.xml
+            - name: hdfs-site
+              mountPath: /opt/hadoop/etc/hadoop/hdfs-site.xml
+              subPath: hdfs-site.xml
+      volumes:
+        - name: core-site
+          configMap:
+            name: hadoop-config
+            items:
+              - key: core-site.xml
+                path: core-site.xml
+        - name: hdfs-site
+          configMap:
+            name: hadoop-config
+            items:
+              - key: hdfs-site.xml
+                path: hdfs-site.xml
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: namenode-storage
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 50Gi
+

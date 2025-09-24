@@ -1,0 +1,71 @@
+# local pv define for s3g, om, scm, datanode
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: om-pv # pv name
+spec:
+  capacity:
+    storage: 10Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ozone-om-storage
+  local:
+    path: /data/ozone/om # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - om.dataround.io
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: scm-pv # pv name
+spec:
+  capacity:
+    storage: 10Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ozone-scm-storage
+  local:
+    path: /data/ozone/scm # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - scm.dataround.io
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: s3g-pv # pv name
+spec:
+  capacity:
+    storage: 10Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: ozone-s3g-storage
+  local:
+    path: /data/ozone/s3g # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - s3g.dataround.io

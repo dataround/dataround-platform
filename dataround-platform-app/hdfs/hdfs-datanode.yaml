@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: hdfs-datanode
+  labels:
+    app: hdfs
+spec:
+  selector:
+    matchLabels:
+      app: hdfs
+      component: hdfs-datanode
+  replicas: 3
+  #podManagementPolicy: Parallel
+  template:
+    metadata:
+      labels:
+        app: hdfs
+        component: hdfs-datanode
+    spec:
+      tolerations: # This is to allow the datanode to be scheduled on the control plane node
+        - key: "node-role.kubernetes.io/control-plane"
+          operator: "Exists"
+          effect: "NoSchedule"
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: component
+                    operator: In
+                    values:
+                      - hdfs-datanode
+              topologyKey: kubernetes.io/hostname
+      securityContext:
+        runAsUser: 1010
+        fsGroup: 1010
+      containers:
+        - name: hdfs-datanode
+          image: dataround/hadoop:3.3.5
+          imagePullPolicy: IfNotPresent
+          args:
+            - datanode
+          volumeMounts:
+            - name: data
+              mountPath: /hadoop/hdfs
+            - name: core-site
+              mountPath: /opt/hadoop/etc/hadoop/core-site.xml
+              subPath: core-site.xml
+            - name: hdfs-site
+              mountPath: /opt/hadoop/etc/hadoop/hdfs-site.xml
+              subPath: hdfs-site.xml
+      volumes:
+        - name: core-site
+          configMap:
+            name: hadoop-config
+            items:
+              - key: core-site.xml
+                path: core-site.xml
+        - name: hdfs-site
+          configMap:
+            name: hadoop-config
+            items:
+              - key: hdfs-site.xml
+                path: hdfs-site.xml
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: hdfs-storage
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 50Gi
+

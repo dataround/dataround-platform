@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hdfs-httpfs
+  labels:
+    app: hdfs
+spec:
+  selector:
+    matchLabels:
+      app: hdfs
+      component: hdfs-httpfs
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: hdfs
+        component: hdfs-httpfs
+    spec:
+      securityContext:
+        runAsUser: 1010
+        fsGroup: 1010
+      containers:
+        - name: hdfs-httpfs
+          image: dataround/hadoop:3.3.5
+          imagePullPolicy: IfNotPresent
+          args:
+            - httpfs
+          volumeMounts:
+            - name: core-site
+              mountPath: /opt/hadoop/etc/hadoop/core-site.xml
+              subPath: core-site.xml
+            - name: hdfs-site
+              mountPath: /opt/hadoop/etc/hadoop/hdfs-site.xml
+              subPath: hdfs-site.xml
+      volumes:
+        - name: core-site
+          configMap:
+            name: hadoop-config
+            items:
+              - key: core-site.xml
+                path: core-site.xml
+        - name: hdfs-site
+          configMap:
+            name: hadoop-config
+            items:
+              - key: hdfs-site.xml
+                path: hdfs-site.xml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: hdfs-httpfs
+spec:
+  ports:
+    - name: http
+      port: 14000
+      targetPort: 14000
+  selector:
+    app: hdfs
+    component: hdfs-httpfs

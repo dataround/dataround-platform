@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hadoop-config
+  labels:
+    app: hdfs
+data:
+  core-site.xml: |
+    <?xml version="1.0" encoding="UTF-8"?>
+    <configuration>
+      <property>
+        <name>fs.defaultFS</name>
+        <value>hdfs://hdfs:8020</value>
+      </property>
+      <property>
+        <name>hadoop.proxyuser.hdfs.hosts</name>
+        <value>*</value>
+      </property>
+      <property>
+        <name>hadoop.proxyuser.hdfs.groups</name>
+        <value>*</value>
+      </property>
+      <property>
+        <name>hadoop.proxyuser.hive.hosts</name>
+        <value>*</value>
+      </property>
+      <property>
+        <name>hadoop.proxyuser.hive.groups</name>
+        <value>*</value>
+      </property>
+      <property> <!-- webhdfs: hue is not allowed to impersonate hue -->
+        <name>hadoop.proxyuser.hue.hosts</name>
+        <value>*</value>
+      </property>
+      <property>
+        <name>hadoop.proxyuser.hue.groups</name>
+        <value>*</value>
+      </property>
+    </configuration>
+  hdfs-site.xml: |
+    <configuration>
+      <property>
+        <name>dfs.namenode.name.dir</name>
+        <value>/hadoop/hdfs/namenode</value>
+      </property>
+      <property>
+        <name>dfs.blocksize</name>
+        <value>268435456</value>
+      </property>
+      <property>
+        <name>dfs.datanode.data.dir</name>
+        <value>/hadoop/hdfs/data</value>
+      </property>
+      <property>
+        <!-- Datanode denied communication with namenode because hostname cannot be resolved (ip=10.240.0.120, hostname=10.240.0.120)-->
+        <name>dfs.namenode.datanode.registration.ip-hostname-check</name>
+        <value>false</value>
+      </property>
+    </configuration>

@@ -1,0 +1,100 @@
+dataround:
+  dashboards:
+    - name: host
+      panels:
+        - name: cpuUsage
+          title: CPU Usage
+          targets:
+            - legend: "$cpu"
+              expr: (100 - sum without (mode) (rate(node_cpu_seconds_total{job="node-exporter", mode=~"idle|iowait|steal", instance="$host"}[$time])*100))
+
+        - name: load
+          title: Load Average
+          targets:
+            - legend: 1m load
+              expr: rate(node_load1{job="node-exporter", instance="$host"}[$time])
+            - legend: 5m load
+              expr: rate(node_load5{job="node-exporter", instance="$host"}[$time])
+            - legend: 15m load
+              expr: rate(node_load15{job="node-exporter", instance="$host"}[$time])
+
+        - name: memoryUsage
+          title: Memory Usage
+          targets:
+            - legend: free memory
+              expr: (node_memory_MemFree_bytes{job="node-exporter", instance="$host"}/1024/1024/1024)
+            - legend: total memory
+              expr: (node_memory_MemTotal_bytes{job="node-exporter", instance="$host"}/1024/1024/1024)
+
+        - name: diskUsage
+          title: Disk Space Usage
+          targets:
+            - legend: "$mountpoint total"
+              expr: max by (mountpoint) (node_filesystem_size_bytes{job="node-exporter", instance="$host", fstype!="", mountpoint!~"/run.*"})
+            - legend: "$mountpoint available"
+              expr: max by (mountpoint) (node_filesystem_avail_bytes{job="node-exporter", instance="$host", fstype!="", mountpoint!~"/run.*"})
+
+        - name: diskIO
+          title: Disk I/O
+          targets:
+            - legend: disk read bytes
+              expr: sum without (device) (rate(node_disk_read_bytes_total{job="node-exporter", instance="$host"}[$time]))
+            - legend: disk write bytes
+              expr: sum without (device) (rate(node_disk_written_bytes_total{job="node-exporter", instance="$host"}[$time]))
+
+        - name: networkIO
+          title: Network I/O
+          targets:
+            - legend: network receive bytes
+              expr: sum without (device) (rate(node_network_receive_bytes_total{job="node-exporter", instance="$host"}[$time]))
+            - legend: network transmit bytes
+              expr: sum without (device) (rate(node_network_transmit_bytes_total{job="node-exporter", instance="$host"}[$time]))
+
+    - name: app
+      panels:
+        - name: cpuUsage
+          title: CPU Usage
+          targets:
+            - legend: "$pod"
+              expr: sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate{cluster="", container!="", pod=~"$podName"}) by (pod)
+        - name: memoryUsage
+          title: Memory Usage
+          targets:
+            - legend: "$pod"
+              expr: container_memory_working_set_bytes{namespace="$ns", pod=~"$podName", container!="", image!=""}
+
+    - name: k8s
+      panels:
+        - name: cpuUsage
+          title: CPU Usage
+          targets:
+            - legend: "$namespace"
+              expr: sum(node_namespace_pod_container:container_cpu_usage_seconds_total:sum_irate{cluster=""}) by (namespace)
+        - name: memoryUsage
+          title: Memory Usage
+          targets:
+            - legend: "$namespace"
+              expr: sum(container_memory_rss{job="kubelet", metrics_path="/metrics/cadvisor", cluster="", container!=""}) by (namespace)
+        - name: ioReceived
+          title: Network Received
+          targets:
+            - legend: "$namespace"
+              expr: sum(irate(container_network_receive_bytes_total{job="kubelet", metrics_path="/metrics/cadvisor", cluster="", namespace=~".+"}[1m])) by (namespace)
+        - name: ioSent
+          title: Network Sent
+          targets:
+            - legend: "$namespace"
+              expr: sum(irate(container_network_transmit_bytes_total{job="kubelet", metrics_path="/metrics/cadvisor", cluster="", namespace=~".+"}[1m])) by (namespace)
+        - name: diskRead
+          title: Disk Read
+          targets:
+            - legend: "$namespace"
+              expr: sum(irate(container_fs_reads_bytes_total{job="kubelet", metrics_path="/metrics/cadvisor", cluster="", namespace=~".+"}[1m])) by (namespace)
+        - name: diskWrite
+          title: Disk Write
+          targets:
+            - legend: "$namespace"
+              expr: sum(irate(container_fs_writes_bytes_total{job="kubelet", metrics_path="/metrics/cadvisor", cluster="", namespace=~".+"}[1m])) by (namespace)
+
+
+

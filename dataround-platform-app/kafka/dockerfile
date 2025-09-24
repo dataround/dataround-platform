@@ -1,0 +1,15 @@
+FROM openjdk:11
+
+ENV CMAK_HOME=/opt/cmak TZ=Asia/Shanghai
+
+# cmak-3.0.0.6 should same dir with dockerfile
+COPY cmak-3.0.0.6 /opt/cmak
+RUN ln -s /opt/cmak/bin/* /usr/bin \
+    && echo "$TZ" > /etc/timezone
+
+# expose hdfs webui port, expose clause is not necessary
+EXPOSE 9000
+
+WORKDIR $CMAK_HOME
+
+ENTRYPOINT ["cmak"]

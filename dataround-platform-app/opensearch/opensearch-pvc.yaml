@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: opensearch-pv-vm2 # pv name
+spec:
+  capacity:
+    storage: 80Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: opensearch-storage
+  local:
+    path: /data/opensearch/pv_vm2 # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - vm2.test.com #
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: opensearch-pv-vm3 # pv name
+spec:
+  capacity:
+    storage: 80Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: opensearch-storage
+  local:
+    path: /data/opensearch/pv_vm3 # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - vm3.test.com #
+
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: opensearch-pv-vm4 # pv name
+spec:
+  capacity:
+    storage: 80Gi
+  volumeMode: Filesystem
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: opensearch-storage
+  local:
+    path: /data/opensearch/pv_vm4 # make sure exists
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: In
+              values:
+                - vm4.test.com #

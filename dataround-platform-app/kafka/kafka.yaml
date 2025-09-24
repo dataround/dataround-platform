@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: kafka
+  labels:
+    app: kafka
+spec:
+  selector:
+    matchLabels:
+      app: kafka
+      component: kafka
+  serviceName: kafka-headless
+  replicas: 1
+  template:
+    metadata:
+      labels:
+        app: kafka
+        component: kafka
+    spec:
+      initContainers:
+        - name: init
+          image: busybox:1.30.1
+          securityContext:
+            runAsUser: 0  # run as root user
+          command: [ 'sh', '-c', 'chown -R 1000:1000 /kafka/data' ]
+          volumeMounts:
+            - name: data
+              mountPath: /kafka/data
+      containers:
+        - name: kafka
+          image: apache/kafka:3.8.0
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: MY_POD_INDEX
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['statefulset.kubernetes.io/pod-name']
+          #command: [ 'sh', '-c', 'sleep 1000' ]
+          command: [ 'sh', '-c', 'BROKER_ID=$(echo $MY_POD_INDEX | cut -d "-" -f 2) && /opt/kafka/bin/kafka-server-start.sh /etc/kafka/server.properties --override broker.id=$BROKER_ID']
+          volumeMounts:
+            - name: data
+              mountPath: /kafka/data
+            - name: config
+              mountPath: /etc/kafka/server.properties
+              subPath: server.properties
+      volumes:
+        - name: config
+          configMap:
+            name: kafka-conf
+
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        storageClassName: kafka-storage
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 20Gi

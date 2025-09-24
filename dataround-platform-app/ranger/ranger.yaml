@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ranger-admin
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ranger-admin
+  template:
+    metadata:
+      labels:
+        app: ranger-admin
+    spec:
+      containers:
+        - name: ranger-admin
+          image: apache/ranger:2.6.0
+          command: ['sh', '-c', 'while true; do sleep 3600; done']
+          ports:
+            - containerPort: 6080
+          env:
+            - name: RANGER_ADMIN_PORT
+              value: "6080"
+          #volumeMounts:
+          #  - name: ranger-config
+          #    mountPath: /opt/ranger-admin/conf
+      volumes:
+        - name: ranger-config
+          configMap:
+            name: ranger-config

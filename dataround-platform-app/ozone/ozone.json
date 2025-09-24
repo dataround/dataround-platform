@@ -1,0 +1,5 @@
+{
+  "name": "ozone",
+  "desc": "A scalable, redundant, and distributed object store for Hadoop that supports both object and file system interfaces with strong consistency guarantees",
+  "state": "disabled"
+}

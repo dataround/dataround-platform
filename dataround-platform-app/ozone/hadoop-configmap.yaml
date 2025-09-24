@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: hadoop-config
+  labels:
+    app: metastore
+data:
+  core-site.xml: |
+    <?xml version="1.0" encoding="UTF-8"?>
+    <configuration>
+      <property>
+        <name>fs.AbstractFileSystem.o3fs.impl</name>
+        <value>org.apache.hadoop.fs.ozone.OzFs</value>
+      </property>
+      <property>
+        <name>fs.defaultFS</name>
+        <value>o3fs://bucket1.volume1</value>
+      </property>
+      <property> <!-- webhdfs: hue is not allowed to impersonate hue -->
+        <name>hadoop.proxyuser.hue.hosts</name>
+        <value>*</value>
+      </property>
+      <property>
+        <name>hadoop.proxyuser.hue.groups</name>
+        <value>*</value>
+      </property>
+    </configuration>
+  ozone-site.xml: |
+    <configuration>
+      <property>
+        <name>hdds.datanode.dir</name>
+        <value>/data/storage</value>
+      </property>
+      <property>
+        <name>ozone.scm.datanode.id.dir</name>
+        <value>/data</value>
+      </property>
+      <property>
+        <name>ozone.metadata.dirs</name>
+        <value>/data/metadata</value>
+      </property>
+      <property>
+        <name>ozone.scm.block.client.address</name>
+        <value>scm-0.scm</value>
+      </property>
+      <property>
+        <name>ozone.om.address</name>
+        <value>vm1.test.com:30862</value>
+      </property>
+      <property>
+        <name>ozone.scm.client.address</name>
+        <value>scm-0.scm</value>
+      </property>
+      <property>
+        <name>ozone.scm.names</name>
+        <value>scm-0.scm</value>
+      </property>
+      <property>
+        <name>hdds.scm.safemode.min.datanode</name>
+        <value>3</value>
+      </property>
+      <property>
+        <name>ozone.datanode.pipeline.limit</name>
+        <value>1</value>
+      </property>
+      <property>
+        <name>dfs.datanode.use.datanode.hostname</name>
+        <value>true</value>
+      </property>
+    </configuration>
+

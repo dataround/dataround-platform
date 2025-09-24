@@ -1,0 +1,131 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: spark
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: spark
+  template:
+    metadata:
+      labels:
+        app: spark
+    spec:
+      #securityContext:
+      #  runAsUser: 185
+      #  fsGroup: 185 # dockerfile uid:185 ? runAsUser: 185
+      containers:
+        - name: spark
+          image: spark:3.3.3
+          command: ["/bin/sh", "-c"]
+          args:
+            - '/opt/spark/sbin/start-thriftserver.sh'
+            - '--master k8s://https://vm1.test.com:6443'
+            - '--conf spark.kubernetes.container.image=spark:3.3.3'
+          ports:
+            - containerPort: 10000
+          volumeMounts:
+            - name: spark-conf
+              mountPath: /opt/spark/conf/spark-defaults.conf
+              subPath: spark-defaults.conf
+            - name: spark-conf
+              mountPath: /opt/spark/conf/spark-env.sh
+              subPath: spark-env.sh
+            - name: spark-conf
+              mountPath: /opt/spark/conf/log4j2.properties
+              subPath: log4j2.properties
+            - name: metastore-conf
+              mountPath: /opt/spark/conf/hive-site.xml
+              subPath: hive-site.xml
+            - name: metastore-conf
+              mountPath: /opt/spark/conf/metastore-site.xml
+              subPath: metastore-site.xml
+            - name: hadoop-conf
+              mountPath: /opt/spark/conf/core-site.xml
+              subPath: core-site.xml
+            - name: nfs-pv
+              mountPath: /opt/spark/hivelib
+              subPath: spark/hivelib
+            - name: nfs-pv
+              mountPath: /opt/spark/jars/iceberg-spark-runtime-3.3_2.12-1.8.0.jar
+              subPath: spark/iceberg/iceberg-spark-runtime-3.3_2.12-1.8.0.jar
+      volumes:
+        - name: spark-conf
+          configMap:
+            name: spark-conf
+        - name: metastore-conf
+          configMap:
+            name: metastore-conf
+        - name: hadoop-conf
+          configMap:
+            name: hadoop-config
+        - name: nfs-pv
+          persistentVolumeClaim:
+            claimName: nfs-pvc
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spark
+  labels:
+    app: spark
+spec:
+  type: ClusterIP
+  ports:
+    - name: http
+      port: 4040
+      targetPort: 4040
+  selector:
+    app: spark
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: spark-thriftserver
+  labels:
+    app: spark-thriftserver
+spec:
+  type: NodePort
+  ports:
+    - name: tcp
+      port: 10000
+      nodePort: 31000
+      targetPort: 10000
+  selector:
+    app: spark
+
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: spark-ingress
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: spark.dataround.io
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: spark
+                port:
+                  number: 4040
+
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: default-role
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: edit
+subjects:
+  - kind: ServiceAccount
+    name: default
+    namespace: default

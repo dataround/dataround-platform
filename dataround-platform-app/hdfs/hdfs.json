@@ -1,0 +1,4 @@
+{
+  "name": "hdfs",
+  "desc": "A distributed file system that provides high-throughput access to application data and is designed to store very large files across multiple machines"
+}

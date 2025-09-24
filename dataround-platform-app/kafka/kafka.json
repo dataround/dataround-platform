@@ -1,0 +1,4 @@
+{
+  "name": "kafka",
+  "desc": "A distributed event streaming platform capable of handling trillions of events a day, designed for high-throughput data pipelines and streaming analytics"
+}

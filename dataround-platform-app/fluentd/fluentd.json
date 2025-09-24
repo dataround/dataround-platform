@@ -1,0 +1,4 @@
+{
+  "name": "fluentd",
+  "desc": "An open source data collector for unified logging layer that allows you to collect logs from various sources and ship them to multiple destinations"
+}
