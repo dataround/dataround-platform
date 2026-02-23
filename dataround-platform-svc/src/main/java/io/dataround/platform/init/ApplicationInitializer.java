@@ -86,6 +86,9 @@ public class ApplicationInitializer implements CommandLineRunner {
             try {
                 if (appInfo.exists()) {
                     String content = IOUtils.toString(new FileInputStream(appInfo), Charset.defaultCharset());
+                    if (StringUtils.isBlank(content)) {
+                        continue;
+                    }
                     JSONObject json = JSONObject.parseObject(content);
                     appName = json.getString("name");
                     desc = json.getString("desc");
